@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nusantara Wildfire Early Warning — Command Center</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #f3f5f1;
+      --surface: #ffffff;
+      --subtle: #f8faf6;
+      --ink: #15201a;
+      --muted: #5a6a60;
+      --line: #dfe4dc;
+      --line-strong: #cbd3c6;
+      --brand: #1b4d3e;
+      --brand-2: #286a56;
+      --brand-soft: #e6efea;
+      --low: #1d6f4a;
+      --low-bg: #e7f4ee;
+      --mod: #a66a06;
+      --mod-bg: #fdf4e2;
+      --high: #c24614;
+      --high-bg: #fcece5;
+      --ext: #a61b29;
+      --ext-bg: #fbe9eb;
+      --rain: #2b7ab8;
+      --rain-soft: #e6f1fa;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --shadow: 0 1px 2px rgba(21, 32, 26, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 22px 20px 56px;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--brand);
+      margin-bottom: 4px;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--low);
+      box-shadow: 0 0 0 3px rgba(29, 111, 74, 0.16);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(21px, 2.8vw, 27px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .subtitle {
+      margin: 3px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .season-switch {
+      display: inline-flex;
+      background: #e7ebe4;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 2px;
+      border: 1px solid var(--line);
+    }
+    .season-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .season-btn:hover { color: var(--ink); }
+    .season-btn.active {
+      background: var(--surface);
+      color: var(--brand);
+      box-shadow: 0 1px 2px rgba(21, 32, 26, 0.09);
+    }
+
+    /* DISCLAIMER STRIP */
+    .notice {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--rain-soft);
+      border: 1px solid #c7dff2;
+      color: #1e4b70;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 12.5px;
+      margin-bottom: 18px;
+    }
+    .notice.drought {
+      background: var(--high-bg);
+      border-color: #edc2b0;
+      color: #7d2c0b;
+    }
+    .notice.transition {
+      background: var(--mod-bg);
+      border-color: #ebd4a1;
+      color: #6f4604;
+    }
+    .notice strong { font-weight: 700; }
+    .notice-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.75);
+      border: 1px solid rgba(0,0,0,0.08);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* KPI STRIP */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* NAV TABS */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: #e7ebe4;
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 18px;
+      width: fit-content;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(21, 32, 26, 0.08);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* LAYOUT GRIDS */
+    .grid-map {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid-main {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.3fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .card-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* MAP */
+    #map {
+      width: 100%;
+      height: 390px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #e9efe9;
+      z-index: 1;
+    }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 1.2;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .legend-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .lvl-LOW { background: var(--low-bg); color: var(--low); }
+    .lvl-MODERATE { background: var(--mod-bg); color: var(--mod); }
+    .lvl-HIGH { background: var(--high-bg); color: var(--high); }
+    .lvl-EXTREME { background: var(--ext-bg); color: var(--ext); }
+
+    /* DISTRIBUTION BARS */
+    .dist-row { margin-bottom: 12px; }
+    .dist-row:last-child { margin-bottom: 0; }
+    .dist-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+    .dist-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #eef1eb;
+      overflow: hidden;
+    }
+    .dist-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* TABLES */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--subtle);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #edf0ea;
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #f9fbf8; }
+    .mono { font-family: var(--mono); font-size: 12.5px; }
+
+    /* BUTTONS & INPUTS */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--brand-2); color: #ffffff; }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
+
+    .field { margin-bottom: 15px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    label { font-size: 12.5px; font-weight: 600; }
+    .val-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--brand); cursor: pointer; }
+    input[type="number"], input[type="text"], select, textarea {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--subtle);
+      color: var(--ink);
+      outline: none;
+    }
+    input[type="number"], textarea { font-family: var(--mono); }
+    input:focus, select:focus, textarea:focus { border-color: var(--brand); background: var(--surface); }
+
+    /* DROPZONE */
+    .dropzone {
+      border: 1.5px dashed var(--line-strong);
+      background: var(--subtle);
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .dropzone strong { display: block; font-size: 13.5px; margin-bottom: 4px; }
+    .dropzone span { font-size: 12px; color: var(--muted); }
+
+    /* SCORE HERO */
+    .score-hero {
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .score-num {
+      font-family: var(--mono);
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    .score-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .metric-box {
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .metric-k {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .metric-v {
+      font-family: var(--mono);
+      font-size: 19px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .formula {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-top: 12px;
+    }
+
+    svg.chart { width: 100%; height: auto; display: block; }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: #e7ebe4;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-map, .grid-main, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .metrics-strip { grid-template-columns: 1fr; }
+      #map { height: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand-eyebrow"><span class="live-dot"></span> Nusantara Wildfire Early Warning · Local Command Center</div>
+        <h1>Monitoring & Proyeksi Karhutla Gambut</h1>
+        <p class="subtitle">Seluruh <strong>38 provinsi Indonesia</strong> · data cuaca & kelembapan tanah real-time dari <code>Open-Meteo API</code> + modul <code>src/</code>.</p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <div class="season-switch" role="group" aria-label="Pilih mode data">
+          <button class="season-btn active" data-season="live">Live (Real-Time)</button>
+          <button class="season-btn" data-season="transition">Transisi</button>
+          <button class="season-btn" data-season="drought">El Nino</button>
+        </div>
+        <button class="btn btn-sm" id="refreshLiveBtn">Refresh Live</button>
+      </div>
+    </header>
+
+    <div class="notice" id="seasonNotice">
+      <div id="seasonNoticeText"><strong>Memuat data real-time Open-Meteo...</strong> Seluruh 38 provinsi Indonesia.</div>
+      <span class="notice-tag" id="noticeTag">LIVE · Open-Meteo</span>
+    </div>
+
+    <!-- KPI STRIP -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Provinsi Dipantau</div>
+        <div class="kpi-value" id="kpiZones">38</div>
+        <div class="kpi-sub" id="kpiZonesSub">Aceh sampai Papua Selatan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Rata-rata Skor Risiko</div>
+        <div class="kpi-value" id="kpiAvg">0.00</div>
+        <div class="kpi-sub">Skala 0.00 – 1.00 (<code>classify_risk</code>)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Provinsi High / Extreme</div>
+        <div class="kpi-value" id="kpiHigh">0</div>
+        <div class="kpi-sub" id="kpiHighSub">Perlu intervensi lapangan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Sumber Data</div>
+        <div class="kpi-value" id="kpiSeason" style="font-size:18px; padding-top:5px;">Live (Open-Meteo)</div>
+        <div class="kpi-sub" id="kpiPeriod">-</div>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">Overview & Peta</button>
+      <button class="tab-btn" data-tab="forecast">Proyeksi 7 Hari</button>
+      <button class="tab-btn" data-tab="batch">Batch & Upload CSV</button>
+      <button class="tab-btn" data-tab="lab">Kalkulator Modul</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW & MAP -->
+    <section id="tab-overview" class="panel active">
+      <div class="grid-map">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Peta Kesatuan Hidrologis Gambut (KHG)</h2>
+              <p class="card-desc">Klik marker untuk melihat detail atau mengirim parameter wilayah ke Proyeksi & Kalkulator.</p>
+            </div>
+            <button class="btn btn-sm" id="resetMapBtn">Reset View</button>
+          </div>
+          <div id="map"></div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--low)"></span>LOW (&lt; 0.30)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--mod)"></span>MODERATE (0.30–0.49)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--high)"></span>HIGH (0.50–0.74)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--ext)"></span>EXTREME (≥ 0.75)</span>
+            <span class="legend-item" id="uploadedLegend" style="display:none;"><span class="legend-dot" style="background:#1b4d3e; border:2px solid #fff; box-shadow:0 0 0 1px #1b4d3e;"></span>Upload CSV</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Distribusi Level Alert</h2>
+              <p class="card-desc">Ringkasan seluruh zona aktif pada skenario musim terpilih.</p>
+            </div>
+          </div>
+          <div id="distChart" style="margin-bottom: 20px;"></div>
+
+          <div style="border-top:1px solid var(--line); padding-top:14px;">
+            <div class="kpi-label" style="margin-bottom:8px;">Wilayah Terpilih</div>
+            <div id="selectedZoneCard" style="font-size:13px; color:var(--muted);">
+              Pilih salah satu wilayah di peta atau tabel di bawah untuk simulasi detail.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Perbandingan 38 Provinsi Indonesia</h2>
+            <p class="card-desc">Dihitung real-time menggunakan <code>PeatlandFireRiskClassifier</code> (NDMI* = proxy kelembapan tanah Open-Meteo).</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="islandFilter" style="width:auto; min-width:155px;">
+              <option value="all">Semua Indonesia (38)</option>
+              <option value="Sumatra">Sumatra (10)</option>
+              <option value="Jawa & Bali">Jawa & Bali (7)</option>
+              <option value="Nusa Tenggara">Nusa Tenggara (2)</option>
+              <option value="Kalimantan">Kalimantan (5)</option>
+              <option value="Sulawesi">Sulawesi (6)</option>
+              <option value="Maluku">Maluku (2)</option>
+              <option value="Papua">Papua (6)</option>
+            </select>
+            <input id="zoneSearch" type="text" placeholder="Cari provinsi..." style="width:auto; min-width:165px;" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Wilayah</th>
+                <th>Pulau</th>
+                <th>NDMI*</th>
+                <th>CDD</th>
+                <th>Hujan</th>
+                <th>Suhu</th>
+                <th>RH</th>
+                <th>Skor</th>
+                <th>Alert</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="zonesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 7-DAY FORECAST -->
+    <section id="tab-forecast" class="panel">
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Parameter Awal Proyeksi</h2>
+              <p class="card-desc">Simulasi evolusi 7 hari ke depan berdasarkan pola hujan musim aktif.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="fcZone">Pilih Zona Acuan</label>
+            <select id="fcZone"></select>
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="fcNdmi">NDMI Awal</label><span class="val-pill" id="fcNdmiVal">0.34</span></div>
+            <input id="fcNdmi" type="range" min="-0.2" max="0.55" step="0.01" value="0.34" />
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="fcCdd">CDD Awal</label><span class="val-pill" id="fcCddVal">2 hari</span></div>
+            <input id="fcCdd" type="range" min="0" max="30" step="1" value="2" />
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="fcDist">Jarak ke Kanal</label><span class="val-pill" id="fcDistVal">140 m</span></div>
+            <input id="fcDist" type="range" min="0" max="1200" step="10" value="140" />
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="fcTemp">Suhu Permukaan Awal</label><span class="val-pill" id="fcTempVal">29.0 °C</span></div>
+            <input id="fcTemp" type="range" min="25" max="42" step="0.5" value="29.0" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Proyeksi Skor Risiko & Curah Hujan (H+1 s/d H+7)</h2>
+              <p class="card-desc" id="fcSubtitle">Pola skenario Musim Hujan (Desember 2026) — bukan prakiraan cuaca BMKG live.</p>
+            </div>
+          </div>
+          <svg id="forecastChart" class="chart" viewBox="0 0 760 280" aria-label="7-day forecast chart"></svg>
+
+          <div class="table-wrap" style="margin-top: 16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hari</th>
+                  <th>Hujan (mm)</th>
+                  <th>NDMI</th>
+                  <th>CDD</th>
+                  <th>Suhu (°C)</th>
+                  <th>Skor</th>
+                  <th>Alert</th>
+                </tr>
+              </thead>
+              <tbody id="forecastTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BATCH & CSV UPLOAD -->
+    <section id="tab-batch" class="panel">
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Upload CSV / Input Massal</h2>
+              <p class="card-desc">Kolom: <code>name,region,lat,lon,ndmi,cdd,distance_to_canal_meters,temperature_celsius</code></p>
+            </div>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;" />
+            <strong>Klik atau seret file CSV ke sini</strong>
+            <span>Otomatis dinilai backend & diplot ke peta Indonesia (jika ada kolom lat/lon).</span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin: 12px 0;">
+            <a class="btn" href="/api/sample-csv" download>Unduh Template CSV</a>
+            <button class="btn btn-primary" id="loadSampleBtn">Muat Contoh Data</button>
+          </div>
+
+          <div class="field">
+            <label for="csvText">Atau tempel teks CSV di sini:</label>
+            <textarea id="csvText" rows="7" placeholder="name,region,lat,lon,ndmi,cdd,distance_to_canal_meters,temperature_celsius"></textarea>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="processCsvBtn">Hitung Skor Batch</button>
+            <button class="btn" id="exportCsvBtn" disabled>Export Hasil CSV</button>
+          </div>
+          <div id="batchMsg" style="font-size:12.5px; color:var(--muted); margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Hasil Scoring Batch</h2>
+              <p class="card-desc">Distribusi alert dan rincian skor per baris data yang diunggah.</p>
+            </div>
+            <input id="batchSearch" type="text" placeholder="Cari lokasi / provinsi..." style="max-width:220px;" />
+          </div>
+
+          <div id="batchDist" style="margin-bottom:14px;"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lokasi</th>
+                  <th>Provinsi</th>
+                  <th>NDMI</th>
+                  <th>CDD</th>
+                  <th>Kanal</th>
+                  <th>Suhu</th>
+                  <th>Skor</th>
+                  <th>Alert</th>
+                </tr>
+              </thead>
+              <tbody id="batchTableBody">
+                <tr><td colspan="8" style="text-align:center; color:var(--muted); padding:22px;">Belum ada data batch. Klik "Muat Contoh Data" atau unggah file CSV.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MODULE CALCULATOR LAB -->
+    <section id="tab-lab" class="panel">
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Risk Classifier</h2>
+              <p class="card-desc"><code>src/early_warning.py</code> — skor & breakdown faktor.</p>
+            </div>
+          </div>
+
+          <div class="score-hero" id="scoreHero">
+            <div>
+              <div class="score-label">Risk Score</div>
+              <div class="score-num" id="riskScore">0.00</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge lvl-LOW" id="alertBadge"><span class="badge-dot"></span><span id="alertLevel">LOW</span></span>
+              <div id="interventionText" style="font-size:12px; color:var(--muted); margin-top:6px;">Pemantauan rutin</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><label for="ndmi">Kelembapan Kanopi (NDMI)</label><span class="val-pill" id="ndmiVal">0.34</span></div>
+            <input id="ndmi" type="range" min="-0.3" max="0.6" step="0.01" value="0.34" />
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="cdd">Hari Tanpa Hujan (CDD)</label><span class="val-pill" id="cddVal">2 hari</span></div>
+            <input id="cdd" type="range" min="0" max="45" step="1" value="2" />
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="dist">Jarak ke Kanal Drainase</label><span class="val-pill" id="distVal">140 m</span></div>
+            <input id="dist" type="range" min="0" max="1500" step="10" value="140" />
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="temp">Suhu Permukaan</label><span class="val-pill" id="tempVal">29.0 °C</span></div>
+            <input id="temp" type="range" min="24" max="45" step="0.5" value="29.0" />
+          </div>
+          <div id="factorsList" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Spectral Indices (Sentinel-2)</h2>
+              <p class="card-desc"><code>src/fire_indices.py</code> — NDMI, NBR, & ΔNBR.</p>
+            </div>
+          </div>
+
+          <div class="metrics-strip">
+            <div class="metric-box"><div class="metric-k">NDMI (Post)</div><div class="metric-v" id="outNdmi">-</div></div>
+            <div class="metric-box"><div class="metric-k">NBR Pre</div><div class="metric-v" id="outNbrPre">-</div></div>
+            <div class="metric-box"><div class="metric-k">NBR Post</div><div class="metric-v" id="outNbrPost">-</div></div>
+          </div>
+
+          <div class="score-hero">
+            <div>
+              <div class="score-label">Delta NBR (Burn Severity)</div>
+              <div class="score-num" id="outDnbr">-</div>
+            </div>
+            <span class="badge lvl-MODERATE" id="sevBadge"><span class="badge-dot"></span><span id="outSev">-</span></span>
+          </div>
+
+          <div class="grid-2" style="gap:10px;">
+            <div class="field"><label for="nirPre">NIR Pre (B8)</label><input id="nirPre" type="number" step="0.01" value="0.50" /></div>
+            <div class="field"><label for="swir2Pre">SWIR2 Pre (B12)</label><input id="swir2Pre" type="number" step="0.01" value="0.12" /></div>
+            <div class="field"><label for="nirPost">NIR Post (B8)</label><input id="nirPost" type="number" step="0.01" value="0.30" /></div>
+            <div class="field"><label for="swir2Post">SWIR2 Post (B12)</label><input id="swir2Post" type="number" step="0.01" value="0.40" /></div>
+          </div>
+          <div class="field"><label for="swir1">SWIR1 (B11) untuk NDMI</label><input id="swir1" type="number" step="0.01" value="0.35" /></div>
+          <div class="formula">NDMI = (NIR - SWIR1)/(NIR + SWIR1) · ΔNBR = NBR_pre - NBR_post</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Kurva Kerentanan Kanal Drainase</h2>
+            <p class="card-desc"><code>src/canal_risk.py</code> — <code>exp(-d / 250)</code> (tersinkron dengan slider jarak kanal).</p>
+          </div>
+          <span class="val-pill" id="distCanalVal">140 m · w = 0.5712</span>
+        </div>
+        <svg id="canalChart" class="chart" viewBox="0 0 760 230" aria-label="Canal decay chart"></svg>
+      </div>
+    </section>
+
+    <footer>
+      <span>Nusantara Wildfire Early Warning · Command Center Lokal</span>
+      <span>API: <code>/api/zones</code> · <code>/api/forecast</code> · <code>/api/batch</code> · <code>/api/risk</code> · <code>/api/indices</code> · <code>/api/canal</code></span>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const LEVEL_COLORS = { LOW: "#1d6f4a", MODERATE: "#a66a06", HIGH: "#c24614", EXTREME: "#a61b29" };
+    const $ = (id) => document.getElementById(id);
+
+    let currentSeason = "live";
+    let currentIsland = "all";
+    let currentZones = [];
+    let batchRows = [];
+    let map = null;
+    let zoneLayer = null;
+    let uploadLayer = null;
+
+    async function fetchJson(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+    const postJson = (url, body) => fetchJson(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    function initMap() {
+      if (typeof L === "undefined") {
+        $("map").innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#5a6a60;font-size:13px;padding:20px;text-align:center;">Basemap Leaflet tidak tersedia offline. Gunakan tabel KHG di bawah untuk melihat seluruh wilayah.</div>`;
+        return;
+      }
+      map = L.map("map", { scrollWheelZoom: false }).setView([-1.2, 108.0], 5);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 18,
+      }).addTo(map);
+      zoneLayer = L.layerGroup().addTo(map);
+      uploadLayer = L.layerGroup().addTo(map);
+    }
+
+    $("resetMapBtn").addEventListener("click", () => {
+      if (map) map.setView([-1.2, 108.0], 5);
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "overview" && map) setTimeout(() => map.invalidateSize(), 60);
+        if (btn.dataset.tab === "forecast") updateForecast();
+        if (btn.dataset.tab === "lab") { updateRisk(); updateIndices(); updateCanal(); }
+      });
+    });
+
+    // Season / Mode Switcher + Island Filter + Refresh
+    document.querySelectorAll(".season-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".season-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentSeason = btn.dataset.season;
+        loadZones(false);
+      });
+    });
+    $("islandFilter").addEventListener("change", () => {
+      currentIsland = $("islandFilter").value;
+      loadZones(false);
+    });
+    $("zoneSearch").addEventListener("input", () => renderZonesTable());
+    $("refreshLiveBtn").addEventListener("click", () => loadZones(true));
+
+    function renderDistribution(containerId, counts, total) {
+      const denom = Math.max(total, 1);
+      $(containerId).innerHTML = ["LOW", "MODERATE", "HIGH", "EXTREME"].map((lvl) => {
+        const n = counts[lvl] || 0;
+        const pct = Math.round((n / denom) * 100);
+        return `
+          <div class="dist-row">
+            <div class="dist-head">
+              <span><strong>${lvl}</strong></span>
+              <span class="mono" style="color:var(--muted);">${n} zona (${pct}%)</span>
+            </div>
+            <div class="dist-bar"><span style="width:${pct}%; background:${LEVEL_COLORS[lvl]};"></span></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectZone(z) {
+      $("selectedZoneCard").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <strong style="color:var(--ink);">${z.name}</strong>
+          <span class="badge lvl-${z.alert_level}"><span class="badge-dot"></span>${z.alert_level}</span>
+        </div>
+        <div style="color:var(--muted);font-size:12.5px;margin-bottom:10px;">
+          ${z.region} · NDMI <strong>${z.ndmi}</strong> · CDD <strong>${z.consecutive_dry_days} hr</strong> · Kanal <strong>${z.distance_to_canal_meters} m</strong> · Suhu <strong>${z.temperature_celsius}°C</strong>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" onclick="sendZoneToForecast('${z.id}')">Lihat Proyeksi 7 Hari</button>
+          <button class="btn btn-sm" onclick="sendZoneToLab('${z.id}')">Uji di Kalkulator</button>
+        </div>
+      `;
+      if (map && z.lat != null && z.lon != null) {
+        map.setView([z.lat, z.lon], 7, { animate: true });
+      }
+    }
+
+    window.sendZoneToForecast = (id) => {
+      const z = currentZones.find((x) => x.id === id);
+      if (!z) return;
+      $("fcZone").value = z.id;
+      $("fcNdmi").value = z.ndmi;
+      $("fcCdd").value = z.consecutive_dry_days;
+      $("fcDist").value = z.distance_to_canal_meters;
+      $("fcTemp").value = z.temperature_celsius;
+      document.querySelector('[data-tab="forecast"]').click();
+    };
+
+    window.sendZoneToLab = (id) => {
+      const z = currentZones.find((x) => x.id === id);
+      if (!z) return;
+      $("ndmi").value = z.ndmi;
+      $("cdd").value = z.consecutive_dry_days;
+      $("dist").value = z.distance_to_canal_meters;
+      $("temp").value = z.temperature_celsius;
+      document.querySelector('[data-tab="lab"]').click();
+    };
+
+    function renderZonesTable() {
+      const q = ($("zoneSearch").value || "").trim().toLowerCase();
+      const rows = currentZones.filter((z) =>
+        !q || z.name.toLowerCase().includes(q) || z.region.toLowerCase().includes(q) || z.island.toLowerCase().includes(q)
+      );
+      $("zonesTableBody").innerHTML = rows.map((z) => `
+        <tr>
+          <td><strong>${z.name}</strong></td>
+          <td>${z.island}</td>
+          <td class="mono">${z.ndmi.toFixed(2)}</td>
+          <td class="mono">${z.consecutive_dry_days} hr</td>
+          <td class="mono" style="color:var(--rain);">${(z.rainfall_today_mm ?? 0).toFixed(1)} mm</td>
+          <td class="mono">${z.temperature_celsius.toFixed(1)}°C</td>
+          <td class="mono">${z.humidity_pct != null ? Math.round(z.humidity_pct) + "%" : "-"}</td>
+          <td class="mono"><strong>${z.risk_score.toFixed(2)}</strong></td>
+          <td><span class="badge lvl-${z.alert_level}"><span class="badge-dot"></span>${z.alert_level}</span></td>
+          <td><button class="btn btn-sm" onclick="sendZoneToForecast('${z.id}')">Proyeksi</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadZones(forceRefresh = false) {
+      $("refreshLiveBtn").textContent = "Memuat...";
+      $("refreshLiveBtn").disabled = true;
+      try {
+        const url = `/api/zones?mode=${encodeURIComponent(currentSeason)}&island=${encodeURIComponent(currentIsland)}${forceRefresh ? "&refresh=1" : ""}`;
+        const data = await fetchJson(url);
+        currentZones = data.zones;
+
+        // Notice bar
+        const notice = $("seasonNotice");
+        notice.className = "notice" + (currentSeason === "live" ? "" : ` ${currentSeason}`);
+        $("seasonNoticeText").innerHTML = `<strong>${data.meta.label}:</strong> ${data.meta.note}` +
+          (data.live_error ? ` <em style="color:#a61b29;">(Fallback offline: ${data.live_error})</em>` : "");
+        $("noticeTag").textContent = data.is_live ? "LIVE · Open-Meteo" : "STRESS TEST SIMULASI";
+
+        // KPIs
+        const highCount = (data.distribution.HIGH || 0) + (data.distribution.EXTREME || 0);
+        $("kpiZones").textContent = data.zones.length;
+        $("kpiZonesSub").textContent = currentIsland === "all" ? "Aceh sampai Papua Selatan" : `Wilayah: ${currentIsland}`;
+        $("kpiAvg").textContent = data.avg_risk_score.toFixed(2);
+        $("kpiHigh").textContent = highCount;
+        $("kpiHigh").style.color = highCount > 0 ? "var(--ext)" : "var(--low)";
+        $("kpiHighSub").textContent = highCount > 0 ? "Perlu intervensi lapangan" : "Seluruh wilayah terkendali";
+        $("kpiSeason").textContent = data.meta.label;
+        $("kpiPeriod").textContent = `Update: ${data.fetched_at}`;
+
+        // Distribution
+        renderDistribution("distChart", data.distribution, data.zones.length);
+
+        // Map markers
+        if (zoneLayer) {
+          zoneLayer.clearLayers();
+          data.zones.forEach((z) => {
+            const color = LEVEL_COLORS[z.alert_level] || "#1b4d3e";
+            const marker = L.circleMarker([z.lat, z.lon], {
+              radius: 6 + z.risk_score * 5,
+              color: "#ffffff",
+              weight: 1.5,
+              fillColor: color,
+              fillOpacity: 0.88,
+            }).addTo(zoneLayer);
+            marker.bindPopup(`
+              <div style="font-family:var(--sans);min-width:205px;">
+                <strong>${z.name}</strong><br/>
+                <span style="color:#5a6a60;font-size:11.5px;">${z.region} · ${z.island}</span>
+                <hr style="border:0;border-top:1px solid #e5e8e2;margin:6px 0;"/>
+                <div style="font-size:12px;line-height:1.5;">
+                  Skor Risiko: <strong>${z.risk_score.toFixed(2)} (${z.alert_level})</strong><br/>
+                  NDMI*: ${z.ndmi} · CDD: ${z.consecutive_dry_days} hr<br/>
+                  Hujan hari ini: ${(z.rainfall_today_mm ?? 0).toFixed(1)} mm · RH: ${z.humidity_pct != null ? Math.round(z.humidity_pct) + "%" : "-"}<br/>
+                  Suhu max: ${z.temperature_celsius}°C · Kanal: ${z.distance_to_canal_meters} m
+                </div>
+                <button class="btn btn-sm btn-primary" style="margin-top:8px;width:100%;justify-content:center;" onclick="sendZoneToForecast('${z.id}')">Proyeksi 7 Hari</button>
+              </div>
+            `);
+            marker.on("click", () => selectZone(z));
+          });
+        }
+
+        renderZonesTable();
+
+        // Populate Forecast zone selector & sync defaults
+        const prev = $("fcZone").value;
+        $("fcZone").innerHTML = data.zones.map((z) => `<option value="${z.id}">${z.name}</option>`).join("");
+        const chosen = data.zones.find((z) => z.id === prev) || data.zones[0];
+        if (chosen) {
+          $("fcZone").value = chosen.id;
+          $("fcNdmi").value = chosen.ndmi;
+          $("fcCdd").value = chosen.consecutive_dry_days;
+          $("fcDist").value = chosen.distance_to_canal_meters;
+          $("fcTemp").value = chosen.temperature_celsius;
+          $("ndmi").value = chosen.ndmi;
+          $("cdd").value = chosen.consecutive_dry_days;
+          $("dist").value = chosen.distance_to_canal_meters;
+          $("temp").value = chosen.temperature_celsius;
+        }
+
+        updateForecast();
+        updateRisk();
+        updateCanal();
+      } finally {
+        $("refreshLiveBtn").textContent = "Refresh Live";
+        $("refreshLiveBtn").disabled = false;
+      }
+    }
+
+    $("fcZone").addEventListener("change", () => {
+      const z = currentZones.find((x) => x.id === $("fcZone").value);
+      if (!z) return;
+      $("fcNdmi").value = z.ndmi;
+      $("fcCdd").value = z.consecutive_dry_days;
+      $("fcDist").value = z.distance_to_canal_meters;
+      $("fcTemp").value = z.temperature_celsius;
+      updateForecast();
+    });
+
+    async function updateForecast() {
+      const ndmi = parseFloat($("fcNdmi").value);
+      const cdd = parseInt($("fcCdd").value, 10);
+      const dist = parseFloat($("fcDist").value);
+      const temp = parseFloat($("fcTemp").value);
+
+      $("fcNdmiVal").textContent = ndmi.toFixed(2);
+      $("fcCddVal").textContent = `${cdd} hari`;
+      $("fcDistVal").textContent = `${dist} m`;
+      $("fcTempVal").textContent = `${temp.toFixed(1)} °C`;
+
+      const data = await postJson("/api/forecast", {
+        zone_id: $("fcZone").value || null,
+        mode: currentSeason,
+        ndmi, cdd,
+        distance_to_canal_meters: dist,
+        temperature_celsius: temp,
+      });
+      $("fcSubtitle").textContent = data.source === "open-meteo-live"
+        ? `Prakiraan cuaca real-time Open-Meteo (update ${data.fetched_at}) untuk zona terpilih.`
+        : `Simulasi stress-test (${currentSeason}) berbasis parameter awal di sebelah kiri.`;
+
+      // Render SVG chart
+      const svg = $("forecastChart");
+      const W = 760, H = 280, padL = 48, padR = 46, padT = 22, padB = 42;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const sx = (i) => padL + (i / 6) * plotW;
+      const sy = (s) => padT + (1 - s) * plotH;
+      const maxRain = Math.max(25, ...data.days.map((d) => d.rainfall_mm));
+      const ry = (r) => padT + (1 - r / maxRain) * plotH;
+
+      const linePts = data.days.map((d, i) => `${sx(i).toFixed(1)},${sy(d.risk_score).toFixed(1)}`).join(" ");
+
+      svg.innerHTML = `
+        <!-- Alert threshold bands -->
+        <rect x="${padL}" y="${sy(1.0)}" width="${plotW}" height="${sy(0.75) - sy(1.0)}" fill="#fbe9eb" opacity="0.65"/>
+        <rect x="${padL}" y="${sy(0.75)}" width="${plotW}" height="${sy(0.50) - sy(0.75)}" fill="#fcece5" opacity="0.65"/>
+        <rect x="${padL}" y="${sy(0.50)}" width="${plotW}" height="${sy(0.30) - sy(0.50)}" fill="#fdf4e2" opacity="0.65"/>
+        <rect x="${padL}" y="${sy(0.30)}" width="${plotW}" height="${sy(0.0) - sy(0.30)}" fill="#e7f4ee" opacity="0.65"/>
+
+        ${[0, 0.3, 0.5, 0.75, 1.0].map((t) => `
+          <line x1="${padL}" y1="${sy(t)}" x2="${W - padR}" y2="${sy(t)}" stroke="rgba(21,32,26,0.10)" stroke-width="1"/>
+          <text x="${padL - 8}" y="${sy(t) + 4}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="#5a6a60">${t.toFixed(2)}</text>
+        `).join("")}
+
+        <!-- Rain bars (right axis) -->
+        ${data.days.map((d, i) => {
+          const bw = 24;
+          const bh = Math.max(0, sy(0) - ry(d.rainfall_mm));
+          return `
+            <rect x="${sx(i) - bw / 2}" y="${ry(d.rainfall_mm)}" width="${bw}" height="${bh}" rx="3" fill="#2b7ab8" opacity="0.28"/>
+            ${d.rainfall_mm > 0 ? `<text x="${sx(i)}" y="${Math.max(ry(d.rainfall_mm) - 4, padT + 10)}" text-anchor="middle" font-size="9.5" font-family="ui-monospace,monospace" fill="#1e4b70">${d.rainfall_mm}mm</text>` : ""}
+          `;
+        }).join("")}
+
+        <!-- Right axis label -->
+        <text x="${W - padR + 8}" y="${padT + 4}" font-size="10" font-family="ui-monospace,monospace" fill="#2b7ab8">${maxRain}mm</text>
+        <text x="${W - padR + 8}" y="${sy(0) + 4}" font-size="10" font-family="ui-monospace,monospace" fill="#2b7ab8">0mm</text>
+
+        <!-- Risk score line -->
+        <polyline points="${linePts}" fill="none" stroke="#15201a" stroke-width="2.6" stroke-linejoin="round"/>
+        ${data.days.map((d, i) => `
+          <circle cx="${sx(i)}" cy="${sy(d.risk_score)}" r="5.5" fill="${LEVEL_COLORS[d.alert_level]}" stroke="#ffffff" stroke-width="2"/>
+          <text x="${sx(i)}" y="${H - 16}" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="#5a6a60">${d.day}</text>
+        `).join("")}
+      `;
+
+      $("forecastTableBody").innerHTML = data.days.map((d) => `
+        <tr>
+          <td class="mono"><strong>${d.day}</strong>${d.date ? `<div style="font-size:10px;color:var(--muted);">${d.date}</div>` : ""}</td>
+          <td class="mono" style="color:var(--rain);">${d.rainfall_mm.toFixed(1)}</td>
+          <td class="mono">${d.ndmi.toFixed(3)}</td>
+          <td class="mono">${d.cdd} hr</td>
+          <td class="mono">${d.temperature_celsius.toFixed(1)}</td>
+          <td class="mono"><strong>${d.risk_score.toFixed(2)}</strong></td>
+          <td><span class="badge lvl-${d.alert_level}"><span class="badge-dot"></span>${d.alert_level}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    ["fcNdmi", "fcCdd", "fcDist", "fcTemp"].forEach((id) => $(id).addEventListener("input", updateForecast));
+
+    // Batch CSV
+    const dropzone = $("dropzone");
+    const csvFile = $("csvFile");
+    dropzone.addEventListener("click", () => csvFile.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+      const file = e.dataTransfer.files[0];
+      if (file) readCsvFile(file);
+    });
+    csvFile.addEventListener("change", () => {
+      if (csvFile.files[0]) readCsvFile(csvFile.files[0]);
+    });
+
+    function readCsvFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        $("csvText").value = reader.result;
+        processBatchCsv();
+      };
+      reader.readAsText(file);
+    }
+
+    $("loadSampleBtn").addEventListener("click", async () => {
+      const res = await fetch("/api/sample-csv");
+      $("csvText").value = await res.text();
+      processBatchCsv();
+    });
+    $("processCsvBtn").addEventListener("click", processBatchCsv);
+    $("batchSearch").addEventListener("input", renderBatchTable);
+
+    async function processBatchCsv() {
+      const text = $("csvText").value.trim();
+      if (!text) return;
+      const data = await postJson("/api/batch", { csv_text: text });
+      batchRows = data.rows || [];
+      $("exportCsvBtn").disabled = batchRows.length === 0;
+      $("batchMsg").textContent = `Berhasil memproses ${data.total} baris${data.errors.length ? ` (${data.errors.length} baris dilewati)` : ""}.`;
+      renderDistribution("batchDist", data.distribution, data.total);
+      renderBatchTable();
+
+      // Plot uploaded points on map
+      if (uploadLayer) {
+        uploadLayer.clearLayers();
+        let plotted = 0;
+        batchRows.forEach((r) => {
+          if (r.lat == null || r.lon == null || Number.isNaN(r.lat) || Number.isNaN(r.lon)) return;
+          plotted += 1;
+          L.circleMarker([r.lat, r.lon], {
+            radius: 7,
+            color: "#1b4d3e",
+            weight: 2,
+            fillColor: LEVEL_COLORS[r.alert_level] || "#1b4d3e",
+            fillOpacity: 0.95,
+          }).bindPopup(`<strong>${r.name}</strong> (CSV)<br/>Skor: <strong>${r.risk_score.toFixed(2)} (${r.alert_level})</strong>`).addTo(uploadLayer);
+        });
+        $("uploadedLegend").style.display = plotted > 0 ? "inline-flex" : "none";
+      }
+    }
+
+    function renderBatchTable() {
+      const q = $("batchSearch").value.trim().toLowerCase();
+      const filtered = batchRows.filter((r) =>
+        !q || r.name.toLowerCase().includes(q) || r.region.toLowerCase().includes(q) || r.alert_level.toLowerCase().includes(q)
+      );
+      if (!filtered.length) {
+        $("batchTableBody").innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px;">Tidak ada data yang cocok.</td></tr>`;
+        return;
+      }
+      $("batchTableBody").innerHTML = filtered.map((r) => `
+        <tr>
+          <td><strong>${r.name}</strong></td>
+          <td>${r.region}</td>
+          <td class="mono">${r.ndmi.toFixed(2)}</td>
+          <td class="mono">${r.consecutive_dry_days} hr</td>
+          <td class="mono">${r.distance_to_canal_meters} m</td>
+          <td class="mono">${r.temperature_celsius.toFixed(1)}°C</td>
+          <td class="mono"><strong>${r.risk_score.toFixed(2)}</strong></td>
+          <td><span class="badge lvl-${r.alert_level}"><span class="badge-dot"></span>${r.alert_level}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    $("exportCsvBtn").addEventListener("click", () => {
+      if (!batchRows.length) return;
+      const headers = ["name","region","lat","lon","ndmi","consecutive_dry_days","distance_to_canal_meters","temperature_celsius","canal_weight","risk_score","alert_level","intervention_recommended"];
+      const csvOut = [
+        headers.join(","),
+        ...batchRows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? "")).join(",")),
+      ].join("\n");
+      const blob = new Blob([csvOut], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "hasil_scoring_karhutla.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Lab calculators
+    async function updateRisk() {
+      const ndmi = parseFloat($("ndmi").value);
+      const cdd = parseInt($("cdd").value, 10);
+      const dist = parseFloat($("dist").value);
+      const temp = parseFloat($("temp").value);
+      $("ndmiVal").textContent = ndmi.toFixed(2);
+      $("cddVal").textContent = `${cdd} hari`;
+      $("distVal").textContent = `${dist} m`;
+      $("tempVal").textContent = `${temp.toFixed(1)} °C`;
+
+      const data = await postJson("/api/risk", {
+        ndmi, consecutive_dry_days: cdd, distance_to_canal_meters: dist, temperature_celsius: temp,
+      });
+      const color = LEVEL_COLORS[data.alert_level] || "#1b4d3e";
+      $("riskScore").textContent = data.risk_score_display.toFixed(2);
+      $("alertLevel").textContent = data.alert_level;
+      $("alertBadge").className = `badge lvl-${data.alert_level}`;
+      $("scoreHero").style.borderColor = color + "44";
+      $("interventionText").textContent = data.intervention_recommended ? "Intervensi lapangan direkomendasikan" : "Pemantauan rutin mencukupi";
+
+      $("factorsList").innerHTML = data.factors.map((f) => {
+        const pct = Math.round((f.points / f.max) * 100);
+        return `
+          <div class="dist-row">
+            <div class="dist-head"><span><strong>${f.label}</strong></span><span class="mono" style="color:var(--muted);">+${f.points.toFixed(2)} / ${f.max.toFixed(2)}</span></div>
+            <div class="dist-bar"><span style="width:${pct}%; background:${color};"></span></div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${f.note}</div>
+          </div>
+        `;
+      }).join("");
+      updateCanal();
+    }
+
+    async function updateIndices() {
+      const data = await postJson("/api/indices", {
+        nir_pre: parseFloat($("nirPre").value) || 0,
+        swir2_pre: parseFloat($("swir2Pre").value) || 0,
+        nir_post: parseFloat($("nirPost").value) || 0,
+        swir2_post: parseFloat($("swir2Post").value) || 0,
+        swir1: parseFloat($("swir1").value) || 0,
+      });
+      $("outNdmi").textContent = data.ndmi.toFixed(4);
+      $("outNbrPre").textContent = data.nbr_pre.toFixed(4);
+      $("outNbrPost").textContent = data.nbr_post.toFixed(4);
+      $("outDnbr").textContent = data.dnbr.toFixed(4);
+      $("outSev").textContent = data.severity;
+      let cls = "lvl-LOW";
+      if (data.dnbr > 0.66) cls = "lvl-EXTREME";
+      else if (data.dnbr >= 0.44) cls = "lvl-HIGH";
+      else if (data.dnbr >= 0.27) cls = "lvl-MODERATE";
+      $("sevBadge").className = `badge ${cls}`;
+    }
+
+    async function updateCanal() {
+      const dist = parseFloat($("dist").value);
+      const data = await postJson("/api/canal", { distance_m: dist });
+      $("distCanalVal").textContent = `${dist} m · w = ${data.weight.toFixed(4)}`;
+
+      const svg = $("canalChart");
+      const W = 760, H = 230, padL = 50, padR = 24, padT = 18, padB = 36;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const sx = (d) => padL + (d / 1500) * plotW;
+      const sy = (w) => padT + (1 - w) * plotH;
+      const pts = data.curve.map((p) => `${sx(p.d).toFixed(1)},${sy(p.w).toFixed(1)}`).join(" ");
+
+      svg.innerHTML = `
+        ${[0, 0.25, 0.5, 0.75, 1.0].map((t) => `
+          <line x1="${padL}" y1="${sy(t)}" x2="${W - padR}" y2="${sy(t)}" stroke="#e6ebe2" stroke-width="1"/>
+          <text x="${padL - 8}" y="${sy(t) + 4}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="#5a6a60">${t.toFixed(2)}</text>
+        `).join("")}
+        ${[0, 250, 500, 750, 1000, 1250, 1500].map((t) => `
+          <text x="${sx(t)}" y="${H - 12}" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="#5a6a60">${t} m</text>
+        `).join("")}
+        <polygon points="${sx(0)},${sy(0)} ${pts} ${sx(1500)},${sy(0)}" fill="#1b4d3e" opacity="0.10"/>
+        <polyline points="${pts}" fill="none" stroke="#1b4d3e" stroke-width="2.4" stroke-linejoin="round"/>
+        <line x1="${sx(dist)}" y1="${padT}" x2="${sx(dist)}" y2="${sy(0)}" stroke="#c24614" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <circle cx="${sx(dist)}" cy="${sy(data.weight)}" r="5.5" fill="#c24614" stroke="#ffffff" stroke-width="2"/>
+        <text x="${Math.min(sx(dist) + 10, W - 140)}" y="${Math.max(sy(data.weight) - 10, padT + 14)}" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace" fill="#15201a">(${dist} m, ${data.weight.toFixed(3)})</text>
+      `;
+    }
+
+    ["ndmi", "cdd", "dist", "temp"].forEach((id) => $(id).addEventListener("input", updateRisk));
+    ["nirPre", "swir2Pre", "nirPost", "swir2Post", "swir1"].forEach((id) => $(id).addEventListener("input", updateIndices));
+
+    initMap();
+    loadZones();
+    updateIndices();
+  </script>
+</body>
+</html>
